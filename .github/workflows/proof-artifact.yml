@@ -1,0 +1,26 @@
+name: proof-artifact
+on:
+  push: { paths: ["tia-probe/artifact/**", ".github/workflows/proof-artifact.yml"] }
+  pull_request: { paths: ["tia-probe/artifact/**", ".github/workflows/proof-artifact.yml"] }
+jobs:
+  maker:
+    runs-on: preloop-ubuntu-26.04-2vcpu-2gb
+    steps:
+      - uses: actions/checkout@v5.0.0
+        with: { persist-credentials: false }
+      - run: |
+          sleep 30
+          echo "artifact-$(cat tia-probe/artifact/README.txt)" > artifact.txt
+      - uses: actions/upload-artifact@v4
+        with: { name: proof-art, path: artifact.txt }
+  user:
+    runs-on: preloop-ubuntu-26.04-2vcpu-2gb
+    needs: maker
+    steps:
+      - uses: actions/checkout@v5.0.0
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@v4
+        with: { name: proof-art }
+      - run: |
+          cat artifact.txt
+          test "$(cat artifact.txt)" = "artifact-$(cat tia-probe/artifact/README.txt)"

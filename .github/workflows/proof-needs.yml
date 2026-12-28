@@ -1,0 +1,24 @@
+name: proof-needs
+on:
+  push: { paths: ["tia-probe/needs/**", ".github/workflows/proof-needs.yml"] }
+  pull_request: { paths: ["tia-probe/needs/**", ".github/workflows/proof-needs.yml"] }
+jobs:
+  producer:
+    runs-on: preloop-ubuntu-26.04-2vcpu-2gb
+    outputs: { value: "${{ steps.p.outputs.value }}" }
+    steps:
+      - uses: actions/checkout@v5.0.0
+        with: { persist-credentials: false }
+      - id: p
+        run: |
+          sleep 30
+          echo "value=$(cat tia-probe/needs/README.txt)" >> $GITHUB_OUTPUT
+  consumer:
+    runs-on: preloop-ubuntu-26.04-2vcpu-2gb
+    needs: producer
+    steps:
+      - uses: actions/checkout@v5.0.0
+        with: { persist-credentials: false }
+      - run: |
+          echo "consumed=${{ needs.producer.outputs.value }}"
+          test "${{ needs.producer.outputs.value }}" = "$(cat tia-probe/needs/README.txt)"

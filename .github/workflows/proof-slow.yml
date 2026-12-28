@@ -1,0 +1,43 @@
+name: proof-slow
+on:
+  push: { paths: ["tia-probe/slow/**", ".github/workflows/proof-slow.yml"] }
+  pull_request: { paths: ["tia-probe/slow/**", ".github/workflows/proof-slow.yml"] }
+jobs:
+  slow-pure:
+    runs-on: preloop-ubuntu-26.04-2vcpu-2gb
+    outputs: { digest: "${{ steps.s.outputs.digest }}" }
+    steps:
+      - uses: actions/checkout@v5.0.0
+        with: { persist-credentials: false }
+      - id: s
+        run: |
+          cat tia-probe/slow/README.txt
+          sleep 90
+          echo "digest=$(sha256sum tia-probe/slow/README.txt | cut -d' ' -f1)" >> $GITHUB_OUTPUT
+          echo slow-ok
+  failing:
+    runs-on: preloop-ubuntu-26.04-2vcpu-2gb
+    steps:
+      - uses: actions/checkout@v5.0.0
+        with: { persist-credentials: false }
+      - run: |
+          cat tia-probe/slow/README.txt
+          sleep 20
+          exit 1
+  githead:
+    runs-on: preloop-ubuntu-26.04-2vcpu-2gb
+    steps:
+      - uses: actions/checkout@v5.0.0
+        with: { persist-credentials: false }
+      - run: |
+          git rev-parse HEAD
+          cat tia-probe/slow/README.txt
+  timeoutjob:
+    runs-on: preloop-ubuntu-26.04-2vcpu-2gb
+    timeout-minutes: 1
+    steps:
+      - uses: actions/checkout@v5.0.0
+        with: { persist-credentials: false }
+      - run: |
+          cat tia-probe/slow/README.txt
+          sleep 300

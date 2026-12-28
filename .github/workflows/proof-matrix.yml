@@ -1,0 +1,25 @@
+name: proof-matrix
+on:
+  push: { paths: ["tia-probe/matrix/**", ".github/workflows/proof-matrix.yml"] }
+  pull_request: { paths: ["tia-probe/matrix/**", ".github/workflows/proof-matrix.yml"] }
+jobs:
+  matrixjob:
+    runs-on: preloop-ubuntu-26.04-2vcpu-2gb
+    strategy:
+      matrix: { leg: [a, b] }
+    steps:
+      - uses: actions/checkout@v5.0.0
+        with: { persist-credentials: false }
+      - run: |
+          cat tia-probe/matrix/README.txt
+          echo "leg=${{ matrix.leg }}"
+          sleep 60
+  after-matrix:
+    runs-on: preloop-ubuntu-26.04-2vcpu-2gb
+    needs: matrixjob
+    steps:
+      - uses: actions/checkout@v5.0.0
+        with: { persist-credentials: false }
+      - run: |
+          cat tia-probe/matrix/README.txt
+          echo after-matrix-ok
