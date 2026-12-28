@@ -12,8 +12,9 @@ jobs:
       - id: s
         run: |
           cat tia-probe/slow/README.txt
-          sleep 90
           echo "digest=$(sha256sum tia-probe/slow/README.txt | cut -d' ' -f1)" >> $GITHUB_OUTPUT
+      - run: |
+          sleep 90
           echo slow-ok
   failing:
     runs-on: preloop-ubuntu-26.04-2vcpu-2gb
@@ -22,6 +23,7 @@ jobs:
         with: { persist-credentials: false }
       - run: |
           cat tia-probe/slow/README.txt
+      - run: |
           sleep 20
           exit 1
   githead:
