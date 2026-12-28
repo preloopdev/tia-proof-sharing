@@ -1,0 +1,35 @@
+name: proof-bundle
+on:
+  push: { paths: ["tia-bundle/**", ".github/workflows/proof-bundle.yml"] }
+  pull_request: { paths: ["tia-bundle/**", ".github/workflows/proof-bundle.yml"] }
+jobs:
+  stamps:
+    runs-on: preloop-ubuntu-26.04-2vcpu-2gb
+    steps:
+      - run: |
+          echo "runner-sha256:"
+          sha256sum /opt/preloop/bin/preloop-runner 2>&1 || echo runner-binary-missing
+          echo "bundle-manifest:"
+          head -20 /opt/preloop/bin/bundle.manifest 2>&1 || echo manifest-missing
+          ls /opt/preloop/bin 2>&1 | head -20
+  catonly:
+    runs-on: preloop-ubuntu-26.04-2vcpu-2gb
+    steps:
+      - uses: actions/checkout@v5.0.0
+        with: { persist-credentials: false }
+      - run: cat tia-bundle/README.txt
+  catsepsleep:
+    runs-on: preloop-ubuntu-26.04-2vcpu-2gb
+    steps:
+      - uses: actions/checkout@v5.0.0
+        with: { persist-credentials: false }
+      - run: cat tia-bundle/README.txt
+      - run: sleep 20
+  catsamesleep:
+    runs-on: preloop-ubuntu-26.04-2vcpu-2gb
+    steps:
+      - uses: actions/checkout@v5.0.0
+        with: { persist-credentials: false }
+      - run: |
+          cat tia-bundle/README.txt
+          sleep 20
