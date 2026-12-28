@@ -1,0 +1,17 @@
+name: proof-bundle2
+on:
+  push: { paths: ["tia-bundle2/**", ".github/workflows/proof-bundle2.yml"] }
+  pull_request: { paths: ["tia-bundle2/**", ".github/workflows/proof-bundle2.yml"] }
+jobs:
+  checkouttoken:
+    runs-on: preloop-ubuntu-26.04-2vcpu-2gb
+    steps:
+      - uses: actions/checkout@v5.0.0
+        with: { persist-credentials: false, token: "" }
+      - run: cat tia-bundle2/README.txt
+  setuponly:
+    runs-on: preloop-ubuntu-26.04-2vcpu-2gb
+    steps:
+      - uses: actions/setup-node@v7.1.0
+        with: { node-version: "22" }
+      - run: node --version
