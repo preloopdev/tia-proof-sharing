@@ -1,0 +1,50 @@
+name: proof-stop
+on:
+  push: { paths: ["tia-stop/**", ".github/workflows/proof-stop.yml"] }
+  pull_request: { paths: ["tia-stop/**", ".github/workflows/proof-stop.yml"] }
+jobs:
+  lint:
+    runs-on: preloop-ubuntu-26.04-2vcpu-2gb
+    steps:
+      - uses: actions/checkout@v5.0.0
+        with: { persist-credentials: false }
+      - run: |
+          cat tia-stop/README.txt
+          sleep 10
+          exit 1
+  slow:
+    runs-on: preloop-ubuntu-26.04-2vcpu-2gb
+    steps:
+      - uses: actions/checkout@v5.0.0
+        with: { persist-credentials: false }
+      - run: |
+          cat tia-stop/README.txt
+          sleep 120
+          echo slow-done
+  slow2:
+    runs-on: preloop-ubuntu-26.04-2vcpu-2gb
+    steps:
+      - uses: actions/checkout@v5.0.0
+        with: { persist-credentials: false }
+      - run: |
+          cat tia-stop/README.txt
+          sleep 120
+          echo slow2-done
+  cleanup:
+    runs-on: preloop-ubuntu-26.04-2vcpu-2gb
+    if: always()
+    needs: [lint, slow, slow2]
+    steps:
+      - uses: actions/checkout@v5.0.0
+        with: { persist-credentials: false }
+      - run: |
+          echo cleanup-always-ran
+  report:
+    runs-on: preloop-ubuntu-26.04-2vcpu-2gb
+    if: always()
+    needs: lint
+    steps:
+      - uses: actions/checkout@v5.0.0
+        with: { persist-credentials: false }
+      - run: |
+          echo report-after-failed-lint
