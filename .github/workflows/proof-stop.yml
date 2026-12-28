@@ -33,7 +33,7 @@ jobs:
   cleanup:
     runs-on: preloop-ubuntu-26.04-2vcpu-2gb
     if: always()
-    needs: [lint, slow, slow2]
+    needs: [lint]
     steps:
       - uses: actions/checkout@v5.0.0
         with: { persist-credentials: false }
