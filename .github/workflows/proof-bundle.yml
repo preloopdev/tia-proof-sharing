@@ -25,6 +25,18 @@ jobs:
         with: { persist-credentials: false }
       - run: cat tia-bundle/README.txt
       - run: sleep 20
+  noopaftercheckout:
+    runs-on: preloop-ubuntu-26.04-2vcpu-2gb
+    steps:
+      - uses: actions/checkout@v5.0.0
+        with: { persist-credentials: false }
+      - run: "true"
+  readgithead:
+    runs-on: preloop-ubuntu-26.04-2vcpu-2gb
+    steps:
+      - uses: actions/checkout@v5.0.0
+        with: { persist-credentials: false }
+      - run: cat .git/HEAD
   catsamesleep:
     runs-on: preloop-ubuntu-26.04-2vcpu-2gb
     steps:
