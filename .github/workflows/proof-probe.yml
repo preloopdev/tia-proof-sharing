@@ -10,10 +10,11 @@ jobs:
         with: { persist-credentials: false }
       - run: |
           cat tia-probe/probe/README.txt
-          env | grep -i -E '^PRELOOP' | sort
-          echo "--- cgroup"; cat /proc/self/cgroup
-          echo "--- cgfs"; ls /sys/fs/cgroup | head -20
-          echo "--- id"; id
+          H="$PRELOOP_TIA_HELPER_CGROUP"
+          echo "helper=$H"
+          ls -ld "$H" "$H/.." "$H/cgroup.procs" 2>&1
+          id -un
+          if ( echo 0 > "$H/cgroup.procs" ) 2>/tmp/err; then echo "helper-move=ok"; cat /proc/self/cgroup; else echo "helper-move=FAILED: $(cat /tmp/err)"; fi
       - run: |
           cat tia-probe/probe/README.txt
           echo second
