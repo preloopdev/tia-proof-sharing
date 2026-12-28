@@ -23,26 +23,30 @@ branch_commit() { # $1=branch $2=file $3=content $4=msg
 RUNS_SQL="SELECT run_id::text,event,ref,status,conclusion FROM control.runs WHERE repository='$REPO' AND created_at > now()-interval '30 minutes' ORDER BY created_at"
 DEC_SQL="SELECT d.run_id::text,d.job_id,d.decision,d.reason,d.applied,d.source_run_id::text FROM control.adoption_decisions d JOIN control.runs r ON r.run_id=d.run_id WHERE r.repository='$REPO' AND r.created_at > now()-interval '30 minutes' ORDER BY d.run_id,d.job_id"
 
-echo "### Scenario 1: push+PR same tree simultaneous (expect one execution, follower coalesced adopted/pending->settled, equal outputs)"
+echo "### Scenario 1: push+PR same tree simultaneous (expect one execution, follower coalesced adopted/pending->settled, equal outputs; receipts git_metadata_reads=false post-fix)"
 branch_commit proofreuse/live1 tia-probe/slow/README.txt "live1-$(date +%s)" live1
-$GH pr create --repo $REPO --base main --head proofreuse/live1 --title live1 --body live1 >/dev/null
+PR1=$($GH pr create --repo $REPO --base main --head proofreuse/live1 --title live1 --body live1 2>/dev/null | grep -oE '[0-9]+$')
+echo "PR number: $PR1"
 sleep 180
 harvest "S1 runs" "$RUNS_SQL"
-harvest "S1 decisions" "$DEC_SQL"
-harvest "S1 observations (receipt proof)" "SELECT o.run_id::text,o.job_id,o.complete,o.git_metadata_reads,o.observed_count FROM control.job_observations o JOIN control.runs r ON r.run_id=o.run_id WHERE r.repository='$REPO' AND r.created_at > now()-interval '30 minutes' ORDER BY 1,2"
+harvest "S1 decisions (expect follower coalesced_*)" "$DEC_SQL"
+harvest "S1 observations (expect git_metadata_reads=f)" "SELECT o.run_id::text,o.job_id,o.complete,o.git_metadata_reads,o.observed_count FROM control.job_observations o JOIN control.runs r ON r.run_id=o.run_id WHERE r.repository='$REPO' AND r.created_at > now()-interval '30 minutes' ORDER BY 1,2"
 
-echo "### Scenario 2: merge PR1, main push adopts identical-tree (expect main jobs adopted/coalesced_completed, no execution)"
-$GH pr merge 1 --repo $REPO --merge --admin >/dev/null 2>&1 || $GH pr list --repo $REPO --state open
+echo "### Scenario 2: merge S1 PR, main push adopts identical-tree (expect main jobs adopted/coalesced_completed, outputs copied, no execution; run must conclude success for completed-coalesce eligibility)"
+$GH pr merge "$PR1" --repo $REPO --merge --admin >/dev/null 2>&1 || $GH pr list --repo $REPO --state open
 sleep 150
 harvest "S2 runs" "$RUNS_SQL"
-harvest "S2 decisions" "$DEC_SQL"
+harvest "S2 decisions (expect main coalesced_completed)" "$DEC_SQL"
+harvest "S2 main job outputs (expect digest copied from PR run)" "SELECT j.job_id,j.status,j.outputs::text FROM control.jobs j JOIN control.runs r ON r.run_id=j.run_id WHERE r.repository='$REPO' AND r.ref='refs/heads/main' AND r.created_at > now()-interval '30 minutes' ORDER BY r.created_at DESC, j.job_id LIMIT 8"
 
 echo "### Scenario 3a: changed file the job reads (expect fresh/source_inputs_changed, never adopted)"
 branch_commit proofreuse/live3a tia-probe/slow/README.txt "live3a-changed-$(date +%s)" live3a
 sleep 120
 harvest "S3a decisions" "$DEC_SQL"
 
-echo "### Scenario 3b: secret rotation (expect secretjob fresh/secrets_dependent; envjob unaffected)"
+echo "### Scenario 3b: secret rotation (expect secretjob fresh/secrets_dependent, never shared; envjob unaffected)"
+echo "NOTE: delivery reads Preloop's secret store (control.secrets), not GitHub's. Confirm PROOF_DUMMY exists there first; a gh-only secret delivers empty."
+harvest "S3b stored secret names" "SELECT name,scope FROM control.secrets WHERE name='PROOF_DUMMY'"
 printf 'rotated-value-1' | $GH secret set PROOF_DUMMY --repo $REPO
 branch_commit proofreuse/live3b tia-probe/secret/README.txt "live3b-$(date +%s)" live3b
 $GH pr create --repo $REPO --base main --head proofreuse/live3b --title live3b --body live3b >/dev/null
