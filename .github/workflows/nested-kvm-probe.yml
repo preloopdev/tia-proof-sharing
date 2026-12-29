@@ -1,0 +1,50 @@
+name: nested-kvm-probe
+on:
+  push: { paths: [".github/workflows/nested-kvm-probe.yml"] }
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: ${{ matrix.label }}
+    strategy:
+      fail-fast: false
+      matrix:
+        label:
+          - preloop-ubuntu-24.04-2vcpu-2gb
+          - preloop-ubuntu-24.04-8vcpu-16gb
+          - preloop-ubuntu-26.04-2vcpu-2gb
+          - preloop-ubuntu-26.04-8vcpu-16gb
+    steps:
+      - run: |
+          echo "LABEL=${{ matrix.label }}"
+          echo "HOSTNAME=$(hostname)"
+          echo "UNAME=$(uname -a)"
+          echo "--- cpuinfo flags (first cpu) ---"
+          grep -m1 '^flags' /proc/cpuinfo | tr ' ' '\n' | grep -E '^(vmx|svm)$' || echo "NO_VMX_SVM_FLAG"
+          grep -m1 'model name' /proc/cpuinfo || true
+          echo "--- /dev/kvm ---"
+          ls -l /dev/kvm || echo "NO_DEV_KVM"
+          ls -l /dev/kvm* 2>/dev/null || true
+          echo "--- systemd-detect-virt ---"
+          systemd-detect-virt 2>&1 || echo "detect-virt-exit=$?"
+          echo "--- open /dev/kvm test ---"
+          python3 - <<'PY'
+          import os, fcntl, errno
+          try:
+              fd = os.open("/dev/kvm", os.O_RDWR)
+          except OSError as e:
+              print(f"KVM_OPEN_FAIL errno={e.errno} {errno.errorcode.get(e.errno,e)} {e.strerror}")
+          else:
+              print("KVM_OPEN_OK fd=%d" % fd)
+              try:
+                  ver = fcntl.ioctl(fd, 0xAE00, 0)  # KVM_GET_API_VERSION
+                  print(f"KVM_API_VERSION={ver}")
+              except OSError as e:
+                  print(f"KVM_GET_API_VERSION_FAIL errno={e.errno} {e.strerror}")
+              try:
+                  vm = fcntl.ioctl(fd, 0xAE01, 0)  # KVM_CREATE_VM
+                  print(f"KVM_CREATE_VM_OK fd={vm}")
+              except OSError as e:
+                  print(f"KVM_CREATE_VM_FAIL errno={e.errno} {errno.errorcode.get(e.errno,e)} {e.strerror}")
+              os.close(fd)
+          PY
+          echo "PROBE_DONE"
