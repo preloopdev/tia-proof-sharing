@@ -2,6 +2,7 @@ name: proof-probe
 on:
   push: { paths: ["tia-probe/probe/**", ".github/workflows/proof-probe.yml"] }
   pull_request: { paths: ["tia-probe/probe/**", ".github/workflows/proof-probe.yml"] }
+# One job, two runs of the probe script plus the helper cgroup check.
 jobs:
   probe:
     runs-on: preloop-ubuntu-26.04-2vcpu-2gb
