@@ -1,3 +1,4 @@
+# Proof probe: prints the probe README and checks the tia helper cgroup move.
 name: proof-probe
 on:
   push: { paths: ["tia-probe/probe/**", ".github/workflows/proof-probe.yml"] }
